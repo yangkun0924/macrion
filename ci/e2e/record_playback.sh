@@ -553,12 +553,14 @@ sleep 3
 
 # 4. Turn it off from the card: opening the app shows the list again, nothing runs.
 tap "auto_off_expand" "^show details$" "^자세히 보기$" || true
-# The small emulator screen puts the "new scenario" button over the right half of the card button: tap its left edge.
+# The small emulator screen puts the "new scenario" button over the card button: scroll the list up a little first.
+read -r SW SH < <(adb shell wm size | tr -d '\r' | sed -E 's/.* ([0-9]+)x([0-9]+)$/\1 \2/')
+adb shell input swipe $((SW / 3)) $((SH * 3 / 4)) $((SW / 3)) $((SH * 2 / 5)) 600; sleep 2
 dump "auto_button_off"
-OFF=$(python3 "$HERE/ui.py" below "$LAST" "^run when the app opens$" 400) || fail "[auto_run] button not found to turn it off"
+OFF=$(python3 "$HERE/ui.py" below "$LAST" "^run when the app opens$" 0) || fail "[auto_run] button not found to turn it off"
 read -r OX OY <<< "$OFF"
-log "[auto_run] tap 'Run when the app opens' at $((OX - 8)) $OY"
-adb shell input tap $((OX - 8)) $OY; sleep 3
+log "[auto_run] tap 'Run when the app opens' at $OX $OY"
+adb shell input tap $OX $OY; sleep 3
 tap "auto_turn_off" "^turn off$" "^끄기$" || fail "[auto_run] 'Turn off' not found"
 adb shell ls "$AUTO_PREFS" >/dev/null 2>&1 && adb shell cat "$AUTO_PREFS" | grep -q scenarioId && fail "[auto_run] still set after turning it off"
 adb shell input keyevent KEYCODE_HOME; sleep 2
