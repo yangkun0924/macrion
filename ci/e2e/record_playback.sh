@@ -553,7 +553,12 @@ sleep 3
 
 # 4. Turn it off from the card: opening the app shows the list again, nothing runs.
 tap "auto_off_expand" "^show details$" "^자세히 보기$" || true
-tap "auto_button_off" "^run when the app opens$" "^앱 열면 자동 실행$" || fail "[auto_run] button not found to turn it off"
+# The small emulator screen puts the "new scenario" button over the right half of the card button: tap its left edge.
+dump "auto_button_off"
+OFF=$(python3 "$HERE/ui.py" below "$LAST" "^run when the app opens$" 400) || fail "[auto_run] button not found to turn it off"
+read -r OX OY <<< "$OFF"
+log "[auto_run] tap 'Run when the app opens' at $((OX - 8)) $OY"
+adb shell input tap $((OX - 8)) $OY; sleep 3
 tap "auto_turn_off" "^turn off$" "^끄기$" || fail "[auto_run] 'Turn off' not found"
 adb shell ls "$AUTO_PREFS" >/dev/null 2>&1 && adb shell cat "$AUTO_PREFS" | grep -q scenarioId && fail "[auto_run] still set after turning it off"
 adb shell input keyevent KEYCODE_HOME; sleep 2
