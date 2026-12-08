@@ -52,6 +52,15 @@ import io.github.vibhor1102.macrion.scenarios.viewmodel.ScenarioViewModel
 import io.github.vibhor1102.macrion.feature.externallaunch.localeplugin.domain.LocalePluginLaunchFailureStore
 import io.github.vibhor1102.macrion.feature.externallaunch.localeplugin.notification.LocalePluginNotificationController
 
+import io.github.vibhor1102.macrion.feature.externallaunch.autorun.AutoRunCountdownDialog
+import io.github.vibhor1102.macrion.feature.externallaunch.autorun.AutoRunOnOpen
+import io.github.vibhor1102.macrion.feature.externallaunch.shortcut.ShortcutLauncherActivity
+import io.github.vibhor1102.macrion.core.ui.compose.MacrionTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import android.util.Log
+
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -84,6 +93,9 @@ class ScenarioActivity : ComponentActivity() {
     private var startupCheckJob: Job? = null
     private val startupConsentFinished = CompletableDeferred<Unit>()
 
+    /** Scenario about to run by itself because the app was opened from its icon (see [AutoRunOnOpen]). */
+    private var pendingAutoRun by mutableStateOf<AutoRunOnOpen.Entry?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         splashScreen.setKeepOnScreenCondition {
@@ -104,6 +116,20 @@ class ScenarioActivity : ComponentActivity() {
         )
         setContent {
             scenarioListHost.Content()
+            pendingAutoRun?.let { entry ->
+                MacrionTheme {
+                    AutoRunCountdownDialog(
+                        entry = entry,
+                        onRun = { runAutoRun(entry) },
+                        onCancel = { pendingAutoRun = null },
+                        onTurnOff = {
+                            pendingAutoRun = null
+                            AutoRunOnOpen.clear(this)
+                            Toast.makeText(this, io.github.vibhor1102.macrion.feature.externallaunch.R.string.toast_auto_run_on_open_off, Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                }
+            }
         }
         scenarioListHost.start()
 
@@ -111,6 +137,31 @@ class ScenarioActivity : ComponentActivity() {
         scenarioViewModel.requestUserConsentIfNeeded(this) { startupConsentFinished.complete(Unit) }
 
         mediaProjectionRequest.registerForActivityResult(this)
+
+        // Not on a configuration change or when the activity is recreated: only on a real opening.
+        if (savedInstanceState == null) checkAutoRun(intent)
+    }
+
+    /** The app is already open in the background and is opened again from its icon (or a routine). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        checkAutoRun(intent)
+    }
+
+    private fun checkAutoRun(intent: Intent?) {
+        if (!AutoRunOnOpen.isOpenedFromIcon(intent)) return
+        val entry = AutoRunOnOpen.get(this) ?: return
+        Log.i(TAG, "Opened from the app icon, scenario ${entry.scenarioId} runs in ${AutoRunOnOpen.COUNTDOWN_SECONDS}s")
+        pendingAutoRun = entry
+    }
+
+    private fun runAutoRun(entry: AutoRunOnOpen.Entry) {
+        if (pendingAutoRun != entry) return
+        pendingAutoRun = null
+        Log.i(TAG, "Auto run on open: starting scenario ${entry.scenarioId}")
+        startActivity(ShortcutLauncherActivity.getLaunchIntent(this, entry.scenarioId, entry.isDumb))
+        finish()
     }
 
     override fun onResume() {
@@ -210,4 +261,5 @@ class ScenarioActivity : ComponentActivity() {
     }
 }
 
+private const val TAG = "ScenarioActivity"
 private const val DONT_KILL_MY_APP_URL = "https://dontkillmyapp.com/?app=Macrion"

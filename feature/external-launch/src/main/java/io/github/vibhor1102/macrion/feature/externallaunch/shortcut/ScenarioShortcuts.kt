@@ -189,6 +189,7 @@ object ScenarioShortcuts {
 
     /** A scenario was deleted: take it out of the app icon menu. */
     fun onScenarioDeleted(context: Context, scenarioId: Long, isDumb: Boolean) {
+        io.github.vibhor1102.macrion.feature.externallaunch.autorun.AutoRunOnOpen.onScenarioDeleted(context, scenarioId, isDumb)
         val base = shortcutId(scenarioId, isDumb, null)
         val removed = menuIds(context).filter { it == base || it.startsWith("$base$REPEAT_SUFFIX") }
         if (removed.isEmpty()) return

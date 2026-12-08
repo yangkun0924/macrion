@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_auto_run_on_open">앱 열면 자동 실행</string>
+    <string name="label_auto_run_on_open">앱 열면 자동 실행</string>
+    <string name="dialog_title_auto_run_on_open">앱 열면 자동 실행</string>
+    <string name="message_auto_run_on_open">터치터치 앱을 열 때마다 %2$d초 뒤 %1$s이(가) 저절로 실행돼요.\n\n갤럭시 루틴(모드 및 루틴)으로 앱을 열어도 똑같이 실행돼요.\n\n목록 화면을 보고 싶을 땐, 숫자가 줄어드는 동안 \'취소\'를 누르면 돼요.</string>
+    <string name="message_auto_run_on_open_replace">지금 설정된 %1$s은(는) 해제돼요. 자동 실행은 하나만 고를 수 있어요.</string>
+    <string name="message_auto_run_on_open_is_on">터치터치 앱을 열 때마다 %1$s이(가) 저절로 실행되고 있어요.</string>
+    <string name="button_auto_run_on_open_on">켜기</string>
+    <string name="button_auto_run_on_open_off">끄기</string>
+    <string name="button_auto_run_on_open_cancel">취소</string>
+    <string name="button_auto_run_on_open_close">닫기</string>
+    <string name="toast_auto_run_on_open_on">이제 앱을 열면 %1$s이(가) 실행돼요</string>
+    <string name="toast_auto_run_on_open_off">앱을 열어도 자동 실행하지 않아요</string>
+    <string name="dialog_title_auto_run_countdown">%1$s 실행</string>
+    <string name="message_auto_run_countdown">%1$d초 뒤 시작해요…</string>
+    <string name="button_auto_run_now">지금 실행</string>
+    <string name="button_auto_run_cancel">취소</string>
+    <string name="button_auto_run_turn_off">자동 실행 끄기</string>
+</resources>

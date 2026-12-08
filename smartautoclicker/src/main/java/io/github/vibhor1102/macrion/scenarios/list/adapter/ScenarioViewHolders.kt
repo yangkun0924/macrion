@@ -57,6 +57,8 @@ import io.github.vibhor1102.macrion.feature.externallaunch.schedule.ScheduleDial
 import io.github.vibhor1102.macrion.feature.externallaunch.shortcut.ScenarioShortcuts
 import io.github.vibhor1102.macrion.feature.externallaunch.shortcut.ShortcutLauncherActivity
 import io.github.vibhor1102.macrion.feature.externallaunch.repeat.RepeatDialogs
+import io.github.vibhor1102.macrion.feature.externallaunch.autorun.AutoRunOnOpen
+import androidx.compose.runtime.collectAsState
 import android.app.AlertDialog
 import android.content.Context
 import android.text.InputFilter
@@ -121,6 +123,8 @@ private fun ValidScenarioCard(
     val context = LocalContext.current
     val isDumb = item is DumbScenarioItem
     val onRunNow = { runNow(context, item.getScenarioId(), isDumb) }
+    val autoRun by AutoRunOnOpen.observe(context).collectAsState()
+    val runsOnOpen = autoRun?.let { it.scenarioId == item.getScenarioId() && it.isDumb == isDumb } == true
     // A recording is run right away when its card is touched: there is nothing to set up on screen first.
     val onCardClick = when {
         item.showExportCheckbox -> onExport
@@ -139,6 +143,13 @@ private fun ValidScenarioCard(
                             stringResource(R.string.label_recording),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (runsOnOpen) {
+                        Text(
+                            stringResource(ExternalLaunchR.string.label_auto_run_on_open),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
                 }
@@ -197,6 +208,7 @@ private fun DumbDetails(item: DumbScenarioItem, onCopy: () -> Unit, onDelete: ()
                 ScenarioShortcuts.chooseWhereToAdd(context, item.scenario.id.databaseId, item.scenario.name, isDumb = true)
             },
             onSchedule = { ScheduleDialogs.show(context, item.scenario.id.databaseId, item.scenario.name, isDumb = true) },
+            onAutoRun = { AutoRunOnOpen.showDialog(context, item.scenario.id.databaseId, item.displayName, isDumb = true) },
         )
     }
 }
@@ -243,6 +255,7 @@ private fun SmartDetails(
                     ScenarioShortcuts.chooseWhereToAdd(context, item.scenario.id.databaseId, item.scenario.name)
                 },
                 onSchedule = { ScheduleDialogs.show(context, item.scenario.id.databaseId, item.scenario.name) },
+                onAutoRun = { AutoRunOnOpen.showDialog(context, item.scenario.id.databaseId, item.displayName, isDumb = false) },
             )
         }
     }
@@ -255,6 +268,7 @@ private fun ActionButtons(
     onRename: (() -> Unit)? = null,
     onAddShortcut: (() -> Unit)? = null,
     onSchedule: (() -> Unit)? = null,
+    onAutoRun: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (onRename != null) {
@@ -267,6 +281,14 @@ private fun ActionButtons(
                 Icon(
                     painterResource(ExternalLaunchR.drawable.ic_schedule_run),
                     stringResource(ExternalLaunchR.string.action_schedule),
+                )
+            }
+        }
+        if (onAutoRun != null) {
+            FilledTonalIconButton(onClick = onAutoRun) {
+                Icon(
+                    painterResource(ExternalLaunchR.drawable.ic_auto_run_on_open),
+                    stringResource(ExternalLaunchR.string.action_auto_run_on_open),
                 )
             }
         }
@@ -390,7 +412,14 @@ internal fun ScenarioListItem(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val askRename = { showRenameDialog(context, item.displayName) { onRename(item, it) } }
+    val askRename = {
+        showRenameDialog(context, item.displayName) { name ->
+            onRename(item, name)
+            (item as? ScenarioListUiState.Item.ScenarioItem.Valid)?.let {
+                AutoRunOnOpen.onScenarioRenamed(context, it.getScenarioId(), it is DumbScenarioItem, name)
+            }
+        }
+    }
     when (item) {
         is EmptyScenario -> ScenarioCard(onClick = { onLaunch(item) }, modifier = modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {

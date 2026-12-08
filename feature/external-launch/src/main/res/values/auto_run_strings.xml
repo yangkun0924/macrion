@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_auto_run_on_open">Run when the app opens</string>
+    <string name="label_auto_run_on_open">Runs when the app opens</string>
+    <string name="dialog_title_auto_run_on_open">Run when the app opens</string>
+    <string name="message_auto_run_on_open">Each time this app is opened from its icon, %1$s starts by itself after %2$d seconds.\n\nIt also works when a routine (for example Samsung "Modes and Routines") opens the app.\n\nTo open the list instead, press Cancel during the countdown.</string>
+    <string name="message_auto_run_on_open_replace">%1$s will no longer run when the app opens: only one scenario can.</string>
+    <string name="message_auto_run_on_open_is_on">%1$s starts by itself each time this app is opened from its icon.</string>
+    <string name="button_auto_run_on_open_on">Turn on</string>
+    <string name="button_auto_run_on_open_off">Turn off</string>
+    <string name="button_auto_run_on_open_cancel">Cancel</string>
+    <string name="button_auto_run_on_open_close">Close</string>
+    <string name="toast_auto_run_on_open_on">%1$s will run when the app opens</string>
+    <string name="toast_auto_run_on_open_off">Nothing runs when the app opens anymore</string>
+    <string name="dialog_title_auto_run_countdown">Starting %1$s</string>
+    <string name="message_auto_run_countdown">Starts in %1$d s…</string>
+    <string name="button_auto_run_now">Run now</string>
+    <string name="button_auto_run_cancel">Cancel</string>
+    <string name="button_auto_run_turn_off">Turn off</string>
+</resources>

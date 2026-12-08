@@ -486,6 +486,82 @@ grep -qiE "^open source notice$END" "$OUT/settings_texts.txt" || fail "[settings
 grep -qiE "^troubleshooting$END" "$OUT/settings_texts.txt" || log "WARNING: troubleshooting item not seen"
 log "[settings] OK: no support area, open source notice shown"
 
+# "Run when the app opens": a routine (Samsung Modes and Routines) can only open the app. With this set on a scenario,
+# opening the app from its icon counts down, then runs the scenario. Cancel (or back) keeps the list open.
+SCENARIO_ACTIVITY=io.github.vibhor1102.macrion.scenarios.ScenarioActivity
+AUTO_PREFS=/data/data/$PKG/shared_prefs/auto_run_on_open.xml
+open_from_icon() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
+reset_apps
+# Not from the icon (no MAIN action): never runs anything. Also closes the Settings page opened above.
+adb shell am start -n "$PKG/$SCENARIO_ACTIVITY" --activity-clear-top | tee -a "$RESULT"
+sleep 5
+tap "auto_card_expand" "^show details$" "^자세히 보기$" || fail "[auto_run] card expand button not found"
+tap "auto_button" "^run when the app opens$" "^앱 열면 자동 실행$" || fail "[auto_run] 'Run when the app opens' button not found"
+tap "auto_turn_on" "^turn on$" "^켜기$" || fail "[auto_run] 'Turn on' not found"
+adb shell cat "$AUTO_PREFS" | tee "$OUT/auto_run_prefs.xml"
+CHOSEN=$(sed -nE 's/.*name="scenarioId" value="([0-9]+)".*/\1/p' "$OUT/auto_run_prefs.xml" | head -1)
+[ -n "$CHOSEN" ] || fail "[auto_run] the scenario was not saved"
+dump "auto_list_label"
+python3 "$HERE/ui.py" has "$LAST" "^runs when the app opens$" || fail "[auto_run] the card does not show 'Runs when the app opens'"
+log "[auto_run] set on scenario $CHOSEN, shown on its card"
+sleep 3 # service binds again after the dump
+
+# 1. The app is still open in the background (list), then opened from its icon: runs.
+adb shell input keyevent KEYCODE_HOME; sleep 2
+since=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
+open_from_icon
+sleep 1; shot "auto_countdown_background"
+AUTO_OK=""
+for _ in $(seq 1 20); do
+  sleep 3
+  if adb logcat -d -T "$since" | grep -q "LocalService.*ended by itself"; then AUTO_OK=1; break; fi
+done
+echo "--- auto run logcat"
+adb logcat -d -T "$since" | grep -E " (ScenarioActivity|AutoRunOnOpen|ShortcutLauncherActivity|LocalService)" | tail -20
+adb logcat -d -T "$since" | grep -q "ScenarioActivity: Auto run on open: starting scenario $CHOSEN" \
+  || fail "[auto_run] opening the app (already open in the background) did not start the scenario"
+[ -n "$AUTO_OK" ] || fail "[auto_run] the scenario did not run to its end"
+log "[auto_run] OK: app open in the background, opened from the icon -> scenario $CHOSEN ran"
+
+# 2. Fresh start of the app from its icon: runs too.
+reset_apps
+since=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
+open_from_icon
+AUTO_OK=""
+for _ in $(seq 1 20); do
+  sleep 3
+  if adb logcat -d -T "$since" | grep -q "LocalService.*ended by itself"; then AUTO_OK=1; break; fi
+done
+adb logcat -d -T "$since" | grep -q "ScenarioActivity: Auto run on open: starting scenario $CHOSEN" \
+  || fail "[auto_run] a fresh opening of the app did not start the scenario"
+[ -n "$AUTO_OK" ] || fail "[auto_run] the scenario did not run to its end (fresh start)"
+log "[auto_run] OK: fresh start from the icon -> scenario $CHOSEN ran"
+
+# 3. Cancel during the countdown (back key, same as the Cancel button): nothing runs, the list stays.
+reset_apps
+since=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
+open_from_icon
+sleep 1; shot "auto_countdown"
+adb shell input keyevent KEYCODE_BACK
+sleep 8
+adb logcat -d -T "$since" | grep -q "ScenarioActivity: Opened from the app icon" || fail "[auto_run] no countdown on opening"
+adb logcat -d -T "$since" | grep -q "Auto run on open: starting" && fail "[auto_run] the scenario ran although it was cancelled"
+TOP=$(top_package); [ "$TOP" = "$PKG" ] || fail "[auto_run] the list is not on screen after cancelling ($TOP)"
+dump "auto_cancelled_list"
+log "[auto_run] OK: cancel keeps the list open"
+sleep 3
+
+# 4. Turn it off from the card: opening the app shows the list again, nothing runs.
+tap "auto_off_expand" "^show details$" "^자세히 보기$" || true
+tap "auto_button_off" "^run when the app opens$" "^앱 열면 자동 실행$" || fail "[auto_run] button not found to turn it off"
+tap "auto_turn_off" "^turn off$" "^끄기$" || fail "[auto_run] 'Turn off' not found"
+adb shell ls "$AUTO_PREFS" >/dev/null 2>&1 && adb shell cat "$AUTO_PREFS" | grep -q scenarioId && fail "[auto_run] still set after turning it off"
+adb shell input keyevent KEYCODE_HOME; sleep 2
+since=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
+open_from_icon; sleep 8
+adb logcat -d -T "$since" | grep -qE "ScenarioActivity: (Opened from the app icon|Auto run on open)" && fail "[auto_run] still runs after turning it off"
+log "[auto_run] OK: turned off"
+
 # Open the list once more: it publishes the app icon menu with both recordings.
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 5
